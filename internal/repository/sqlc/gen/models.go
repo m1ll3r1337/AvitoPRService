@@ -5,6 +5,8 @@
 package gen
 
 import (
+	"time"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -14,7 +16,7 @@ type PullRequest struct {
 	AuthorID          string
 	Status            string
 	NeedMoreReviewers bool
-	CreatedAt         pgtype.Timestamptz
+	CreatedAt         time.Time
 	MergedAt          pgtype.Timestamptz
 }
 

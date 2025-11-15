@@ -35,7 +35,7 @@ func (q *Queries) GetTeamWithUsers(ctx context.Context, name string) ([]User, er
 		return nil, err
 	}
 	defer rows.Close()
-	items := []User{}
+	var items []User
 	for rows.Next() {
 		var i User
 		if err := rows.Scan(
