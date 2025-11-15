@@ -7,10 +7,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/m1ll3r1337/AvitoPRService/config"
-	"github.com/m1ll3r1337/AvitoPRService/internal/db"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http/handler"
 	"github.com/m1ll3r1337/AvitoPRService/internal/logger"
+	"github.com/m1ll3r1337/AvitoPRService/internal/repository/postgres"
 	"github.com/m1ll3r1337/AvitoPRService/internal/service"
 )
 
@@ -37,7 +37,7 @@ func main() {
 	if err != nil {
 		zapLog.Fatal("Failed to connect to DB: " + err.Error())
 	}
-	store := db.NewSQLStore(dbpool)
+	store := postgres.NewSQLStore(dbpool)
 
 	healthService := service.NewHealthService(zapLog, store.DB)
 	healthHandler := handler.NewHealthHandler(healthService)

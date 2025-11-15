@@ -7,6 +7,15 @@ SELECT *
 FROM users
 WHERE id = $1;
 
+-- name: CreateOrUpdateUser :one
+INSERT INTO users (id, username, team_name, is_active)
+VALUES ($1, $2, $3, $4)
+    ON CONFLICT (id) DO UPDATE
+                            SET username = $2,
+                            team_name = $3,
+                            is_active = $4
+                            RETURNING *;
+
 -- name: UpdateUser :one
 UPDATE users
 SET username  = $2,

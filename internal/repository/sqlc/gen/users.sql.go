@@ -9,6 +9,40 @@ import (
 	"context"
 )
 
+const createOrUpdateUser = `-- name: CreateOrUpdateUser :one
+INSERT INTO users (id, username, team_name, is_active)
+VALUES ($1, $2, $3, $4)
+    ON CONFLICT (id) DO UPDATE
+                            SET username = $2,
+                            team_name = $3,
+                            is_active = $4
+                            RETURNING id, username, team_name, is_active
+`
+
+type CreateOrUpdateUserParams struct {
+	ID       string
+	Username string
+	TeamName string
+	IsActive bool
+}
+
+func (q *Queries) CreateOrUpdateUser(ctx context.Context, arg CreateOrUpdateUserParams) (User, error) {
+	row := q.db.QueryRow(ctx, createOrUpdateUser,
+		arg.ID,
+		arg.Username,
+		arg.TeamName,
+		arg.IsActive,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.TeamName,
+		&i.IsActive,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, username, team_name, is_active)
 VALUES ($1, $2, $3, $4) RETURNING id, username, team_name, is_active
