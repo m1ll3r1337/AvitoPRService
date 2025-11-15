@@ -1,0 +1,33 @@
+version: "2"
+sql:
+  - schema: "./migration/"
+    queries: "./internal/repository/sqlc/query/teams.sql"
+    engine: "postgresql"
+    gen:
+      go:
+        emit_empty_slices: true
+        package: "gen"
+        out: "./internal/repository/sqlc/gen"
+        sql_package: "pgx/v5"
+  - schema: "./migration/"
+    queries: "./internal/repository/sqlc/query/users.sql"
+    engine: "postgresql"
+    gen:
+      go:
+        package: "gen"
+        out: "./internal/repository/sqlc/gen"
+        sql_package: "pgx/v5"
+  - schema: "./migration/"
+    queries: "./internal/repository/sqlc/query/pull_requests.sql"
+    engine: "postgresql"
+    gen:
+      go:
+        package: "gen"
+        out: "./internal/repository/sqlc/gen"
+        sql_package: "pgx/v5"
+        overrides:
+          - db_type: "timestamptz"
+            nullable: false
+            go_type:
+                type: "time.Time"
+                pointer: false
