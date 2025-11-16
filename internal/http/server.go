@@ -18,7 +18,7 @@ type Server struct {
 	healthHandler *handler.HealthHandler
 	teamHandler   *handler.TeamHandler
 	userHandler   *handler.UserHandler
-	prHandler     *handler.PRHandler
+	prHandler     *handler.PullRequestHandler
 }
 
 func NewServer(
@@ -27,7 +27,7 @@ func NewServer(
 	healthHandler *handler.HealthHandler,
 	teamHandler *handler.TeamHandler,
 	userHandler *handler.UserHandler,
-	prHandler *handler.PRHandler,
+	prHandler *handler.PullRequestHandler,
 ) *Server {
 	server := &Server{
 		config:        config,
@@ -66,6 +66,7 @@ func (s *Server) setupRoutes() {
 
 	s.router.POST("/pullRequest/create", s.prHandler.CreatePRWithAutoAssign)
 	s.router.POST("/pullRequest/merge", s.prHandler.MergePR)
+	s.router.POST("/pullRequest/reassign", s.prHandler.ReassignPR)
 }
 
 func (s *Server) setupGinMode() {

@@ -27,3 +27,9 @@ WHERE prr.pr_id = $1;
 UPDATE pull_requests
 SET need_more_reviewers = $2
 WHERE id = $1;
+
+-- name: DeleteAssignment :exec
+DELETE
+FROM pull_request_reviewers
+WHERE pr_id = $1
+  AND user_id = $2;

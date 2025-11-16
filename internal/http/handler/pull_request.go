@@ -14,14 +14,15 @@ import (
 type prService interface {
 	CreatePR(ctx context.Context, pr *model.PullRequest) (*model.PullRequest, error)
 	Merge(ctx context.Context, prID string, status model.PRStatus) (*model.PullRequest, error)
+	Reassign(ctx context.Context, prID string, oldReviewerID string) (*model.PullRequest, string, error)
 }
 
-type PRHandler struct {
+type PullRequestHandler struct {
 	service prService
 }
 
-func NewPRHandler(prService prService) *PRHandler {
-	return &PRHandler{service: prService}
+func NewPRHandler(prService prService) *PullRequestHandler {
+	return &PullRequestHandler{service: prService}
 }
 
 type CreatePRRequest struct {
@@ -43,7 +44,7 @@ type PR struct {
 	MergedAt          time.Time `json:"merged_at,omitempty"`
 }
 
-func (r *PRHandler) CreatePRWithAutoAssign(ctx *gin.Context) {
+func (h *PullRequestHandler) CreatePRWithAutoAssign(ctx *gin.Context) {
 	var req CreatePRRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.Error(apierror.NewBadRequestError())
@@ -57,7 +58,7 @@ func (r *PRHandler) CreatePRWithAutoAssign(ctx *gin.Context) {
 		Status:   model.PRStatusOpen,
 	}
 
-	pr, err := r.service.CreatePR(ctx, &mPr)
+	pr, err := h.service.CreatePR(ctx, &mPr)
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrPRExists):
@@ -99,7 +100,7 @@ type MergePRResponse struct {
 	PR PR `json:"pr"`
 }
 
-func (h *PRHandler) MergePR(ctx *gin.Context) {
+func (h *PullRequestHandler) MergePR(ctx *gin.Context) {
 	var req MergePRRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.Error(apierror.NewBadRequestError())
@@ -130,6 +131,64 @@ func (h *PRHandler) MergePR(ctx *gin.Context) {
 			AssignedReviewers: mPr.AssignedReviewers,
 			MergedAt:          mPr.MergedAt,
 		},
+	}
+
+	ctx.JSON(http.StatusOK, resp)
+}
+
+type ReassignPRRequest struct {
+	ID            string `json:"pull_request_id"`
+	OldReviewerID string `json:"old_reviewer_id"`
+}
+
+type ReassignPRResponse struct {
+	PR         PR     `json:"pr"`
+	ReplacedBy string `json:"replaced_by"`
+}
+
+func (h *PullRequestHandler) ReassignPR(ctx *gin.Context) {
+	var req ReassignPRRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.Error(apierror.NewBadRequestError())
+		return
+	}
+
+	mPr, rep, err := h.service.Reassign(ctx, req.ID, req.OldReviewerID)
+	if err != nil {
+		switch {
+		case errors.Is(err, model.ErrPRNotFound):
+			ctx.Error(apierror.NewNotFoundError())
+			return
+		case errors.Is(err, model.ErrUserNotFound):
+			ctx.Error(apierror.NewNotFoundError())
+			return
+		case errors.Is(err, model.ErrValidation):
+			ctx.Error(apierror.NewBadRequestError())
+			return
+		case errors.Is(err, model.ErrPRMerged):
+			ctx.Error(apierror.NewPRMergedError())
+			return
+		case errors.Is(err, model.ErrNotAssigned):
+			ctx.Error(apierror.NewNotAssignedError())
+			return
+		case errors.Is(err, model.ErrNoCandidates):
+			ctx.Error(apierror.NewNoCandidateError())
+			return
+		}
+
+		ctx.Error(err)
+		return
+	}
+
+	resp := ReassignPRResponse{
+		PR: PR{
+			ID:                mPr.ID,
+			Name:              mPr.Name,
+			AuthorID:          mPr.AuthorID,
+			Status:            string(mPr.Status),
+			AssignedReviewers: mPr.AssignedReviewers,
+		},
+		ReplacedBy: rep,
 	}
 
 	ctx.JSON(http.StatusOK, resp)

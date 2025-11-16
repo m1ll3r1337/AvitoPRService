@@ -49,9 +49,10 @@ func (r *PullRequestRepo) CreatePRWithAutoAssign(ctx context.Context, pr *model.
 			return fmt.Errorf("get author team: %w", err)
 		}
 
+		ids := []string{author.ID}
 		candidates, err := q.GetActiveTeamMembers(ctx, gen.GetActiveTeamMembersParams{
 			TeamName: author.TeamName,
-			ID:       author.ID,
+			Ids:      ids,
 		})
 
 		if err != nil {
@@ -113,7 +114,7 @@ func (r *PullRequestRepo) selectRandomReviewers(candidates []gen.User, count int
 		count = len(shuffled)
 	}
 	var res []string
-	for _, c := range shuffled {
+	for _, c := range shuffled[:count] {
 		res = append(res, c.ID)
 	}
 
@@ -156,4 +157,98 @@ func (r *PullRequestRepo) Merge(ctx context.Context, prID string, status string)
 	}
 
 	return &pr, nil
+}
+
+func (r *PullRequestRepo) Reassign(ctx context.Context, prID string, oldReviewerID string) (*model.PullRequest, string, error) {
+	var pr model.PullRequest
+	replacement := ""
+	err := r.store.execTx(ctx, func(q *gen.Queries) error {
+		dbPR, err := r.store.GetPR(ctx, prID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return model.ErrPRNotFound
+			}
+
+			return fmt.Errorf("get PR: %w", err)
+		}
+		if dbPR.Status == string(model.PRStatusMerged) {
+			return model.ErrPRMerged
+		}
+
+		oldReviewer, err := q.GetUser(ctx, oldReviewerID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return model.ErrUserNotFound
+			}
+			return fmt.Errorf("get old reviewer: %w", err)
+		}
+
+		oldReviewers, err := q.GetPRReviewers(ctx, prID)
+		exclude := make(map[string]bool)
+		for _, rev := range oldReviewers {
+			exclude[rev] = true
+		}
+
+		if !exclude[oldReviewerID] {
+			return model.ErrNotAssigned
+		}
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return model.ErrPRNotFound
+			}
+			return fmt.Errorf("get old reviewers: %w", err)
+		}
+
+		candidates, err := q.GetActiveTeamMembers(ctx, gen.GetActiveTeamMembersParams{
+			TeamName: oldReviewer.TeamName,
+			Ids:      oldReviewers,
+		})
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return model.ErrNoCandidates
+			}
+			return fmt.Errorf("find reviewer candidates: %w", err)
+		}
+
+		newReviewer := r.selectRandomReviewers(candidates, 1)
+		err = q.AssignReviewer(ctx, gen.AssignReviewerParams{
+			PrID:   prID,
+			UserID: newReviewer[0],
+		})
+		if err != nil {
+			return fmt.Errorf("assign reviewer %s: %w", newReviewer[0], err)
+		}
+
+		err = q.DeleteAssignment(ctx, gen.DeleteAssignmentParams{
+			PrID:   prID,
+			UserID: oldReviewers[0],
+		})
+		if err != nil {
+			return fmt.Errorf("delete assignment: %w", err)
+		}
+
+		newReviewers, err := q.GetPRReviewers(ctx, prID)
+		if err != nil {
+			return fmt.Errorf("get PR reviewers: %w", err)
+		}
+
+		pr = model.PullRequest{
+			ID:                dbPR.ID,
+			Name:              dbPR.Name,
+			AuthorID:          dbPR.AuthorID,
+			Status:            model.PRStatus(dbPR.Status),
+			AssignedReviewers: newReviewers,
+			CreatedAt:         dbPR.CreatedAt,
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, "", fmt.Errorf("reassign PR: %w", err)
+	}
+
+	return &pr, replacement, nil
 }

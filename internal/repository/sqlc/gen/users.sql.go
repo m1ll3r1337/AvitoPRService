@@ -11,12 +11,12 @@ import (
 
 const createOrUpdateUser = `-- name: CreateOrUpdateUser :one
 INSERT INTO users (id, username, team_name, is_active)
-VALUES ($1, $2, $3, $4)
-    ON CONFLICT (id) DO UPDATE
-                            SET username = $2,
-                            team_name = $3,
-                            is_active = $4
-                            RETURNING id, username, team_name, is_active
+VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO
+UPDATE
+    SET username = $2,
+    team_name = $3,
+    is_active = $4
+    RETURNING id, username, team_name, is_active
 `
 
 type CreateOrUpdateUserParams struct {
@@ -77,16 +77,16 @@ SELECT id, username, team_name, is_active
 FROM users
 WHERE team_name = $1
   AND is_active = true
-  AND id != $2
+  AND id <> ALL($2::text[])
 `
 
 type GetActiveTeamMembersParams struct {
 	TeamName string
-	ID       string
+	Ids      []string
 }
 
 func (q *Queries) GetActiveTeamMembers(ctx context.Context, arg GetActiveTeamMembersParams) ([]User, error) {
-	rows, err := q.db.Query(ctx, getActiveTeamMembers, arg.TeamName, arg.ID)
+	rows, err := q.db.Query(ctx, getActiveTeamMembers, arg.TeamName, arg.Ids)
 	if err != nil {
 		return nil, err
 	}

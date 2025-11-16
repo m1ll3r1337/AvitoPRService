@@ -9,12 +9,12 @@ WHERE id = $1;
 
 -- name: CreateOrUpdateUser :one
 INSERT INTO users (id, username, team_name, is_active)
-VALUES ($1, $2, $3, $4)
-    ON CONFLICT (id) DO UPDATE
-                            SET username = $2,
-                            team_name = $3,
-                            is_active = $4
-                            RETURNING *;
+VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO
+UPDATE
+    SET username = $2,
+    team_name = $3,
+    is_active = $4
+    RETURNING *;
 
 -- name: UpdateUser :one
 UPDATE users
@@ -32,7 +32,7 @@ SELECT *
 FROM users
 WHERE team_name = $1
   AND is_active = true
-  AND id != $2;
+  AND id <> ALL(sqlc.arg(ids)::text[]);
 
 -- name: GetUserPRsAsReviewer :many
 SELECT pr.*

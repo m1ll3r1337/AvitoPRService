@@ -56,6 +56,23 @@ func (q *Queries) CreatePR(ctx context.Context, arg CreatePRParams) (PullRequest
 	return i, err
 }
 
+const deleteAssignment = `-- name: DeleteAssignment :exec
+DELETE
+FROM pull_request_reviewers
+WHERE pr_id = $1
+  AND user_id = $2
+`
+
+type DeleteAssignmentParams struct {
+	PrID   string
+	UserID string
+}
+
+func (q *Queries) DeleteAssignment(ctx context.Context, arg DeleteAssignmentParams) error {
+	_, err := q.db.Exec(ctx, deleteAssignment, arg.PrID, arg.UserID)
+	return err
+}
+
 const getPR = `-- name: GetPR :one
 SELECT id, name, author_id, status, need_more_reviewers, created_at, merged_at
 FROM pull_requests
