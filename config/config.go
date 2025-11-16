@@ -12,6 +12,7 @@ type Config struct {
 	DBSSLMode     string `mapstructure:"DB_SSLMODE"`
 	ServerAddress string `mapstructure:"SERVER_ADDRESS"`
 	LogLevel      string `mapstructure:"LOG_LEVEL"`
+	SymmetricKey  string `mapstructure:"SYMMETRIC_KEY"`
 }
 
 func Load(path string) (config Config, err error) {

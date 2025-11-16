@@ -65,6 +65,14 @@ func NewNotFoundError() *AppError {
 	}
 }
 
+func NewNotAuthorizedError() *AppError {
+	return &AppError{
+		Status:  http.StatusUnauthorized,
+		Code:    "NOT_AUTHORIZED",
+		Message: "not authorized",
+	}
+}
+
 func NewNotAssignedError() *AppError {
 	return &AppError{
 		Status:  http.StatusConflict,

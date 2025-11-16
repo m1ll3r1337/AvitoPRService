@@ -12,4 +12,6 @@ var (
 	ErrNotAssigned  = errors.New("not assigned")
 	ErrPRMerged     = errors.New("pr merged")
 	ErrNoCandidates = errors.New("no candidates")
+	ErrExpiredToken = errors.New("expired token")
+	ErrInvalidToken = errors.New("invalid token")
 )

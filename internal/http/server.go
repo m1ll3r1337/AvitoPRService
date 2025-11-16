@@ -7,6 +7,7 @@ import (
 	"github.com/m1ll3r1337/AvitoPRService/config"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http/handler"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http/middleware"
+	"github.com/m1ll3r1337/AvitoPRService/internal/token"
 	"go.uber.org/zap"
 )
 
@@ -15,19 +16,23 @@ type Server struct {
 	config        config.Config
 	logger        *zap.Logger
 	router        *gin.Engine
+	tokenMaker    *token.PasetoMaker
 	healthHandler *handler.HealthHandler
 	teamHandler   *handler.TeamHandler
 	userHandler   *handler.UserHandler
 	prHandler     *handler.PullRequestHandler
+	tokenHandler  *handler.TokenHandler
 }
 
 func NewServer(
 	config config.Config,
 	logger *zap.Logger,
+	tokenMaker *token.PasetoMaker,
 	healthHandler *handler.HealthHandler,
 	teamHandler *handler.TeamHandler,
 	userHandler *handler.UserHandler,
 	prHandler *handler.PullRequestHandler,
+	tokenHandler *handler.TokenHandler,
 ) *Server {
 	server := &Server{
 		config:        config,
@@ -36,6 +41,8 @@ func NewServer(
 		teamHandler:   teamHandler,
 		userHandler:   userHandler,
 		prHandler:     prHandler,
+		tokenMaker:    tokenMaker,
+		tokenHandler:  tokenHandler,
 	}
 
 	server.setupRouter()
@@ -58,16 +65,20 @@ func (s *Server) setupRoutes() {
 	s.router.Use(gin.Recovery(), middleware.ErrorHandler(s.logger))
 
 	s.router.GET("/health", s.healthHandler.Check)
-
+	s.router.GET("/token/admin", s.tokenHandler.CreateAdminToken)
 	s.router.POST("/team/add", s.teamHandler.CreateTeam)
-	s.router.GET("/team/get", s.teamHandler.GetTeamWithMembers)
 
-	s.router.POST("/users/setIsActive", s.userHandler.SetUserIsActive)
-	s.router.GET("/users/getReview", s.userHandler.GetUserPRs)
+	protected := s.router.Group("/")
+	protected.Use(middleware.AuthMiddleware(s.tokenMaker))
 
-	s.router.POST("/pullRequest/create", s.prHandler.CreatePRWithAutoAssign)
-	s.router.POST("/pullRequest/merge", s.prHandler.MergePR)
-	s.router.POST("/pullRequest/reassign", s.prHandler.ReassignPR)
+	protected.GET("/team/get", s.teamHandler.GetTeamWithMembers)
+
+	protected.POST("/users/setIsActive", s.userHandler.SetUserIsActive)
+	protected.GET("/users/getReview", s.userHandler.GetUserPRs)
+
+	protected.POST("/pullRequest/create", s.prHandler.CreatePRWithAutoAssign)
+	protected.POST("/pullRequest/merge", s.prHandler.MergePR)
+	protected.POST("/pullRequest/reassign", s.prHandler.ReassignPR)
 }
 
 func (s *Server) setupGinMode() {

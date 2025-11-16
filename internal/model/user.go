@@ -15,3 +15,9 @@ func (u *User) Validate(validate *validator.Validate) error {
 	}
 	return nil
 }
+
+type UserType string
+
+const (
+	Admin UserType = "Admin"
+)

@@ -14,6 +14,7 @@ import (
 	"github.com/m1ll3r1337/AvitoPRService/internal/model"
 	"github.com/m1ll3r1337/AvitoPRService/internal/repository/postgres"
 	"github.com/m1ll3r1337/AvitoPRService/internal/service"
+	"github.com/m1ll3r1337/AvitoPRService/internal/token"
 )
 
 func main() {
@@ -62,7 +63,11 @@ func main() {
 	prService := service.NewPullRequestsService(prRepo, validate)
 	prHandler := handler.NewPRHandler(prService)
 
-	server := http.NewServer(cfg, zapLog, healthHandler, teamHandler, userHandler, prHandler)
+	maker, err := token.NewPasetoMaker(cfg.SymmetricKey)
+	tokenService := service.NewTokenService(maker)
+	tokenHandler := handler.NewTokenHandler(tokenService)
+
+	server := http.NewServer(cfg, zapLog, maker, healthHandler, teamHandler, userHandler, prHandler, tokenHandler)
 
 	err = server.Run()
 	if err != nil {
