@@ -10,7 +10,7 @@
    совет(https://github.com/avito-tech/tech-internship/blob/main/Tech%20Internships/Backend/Backend-trainee-assignment-spring-2024/Solution%20and%20advice/%D0%90%D0%B2%D1%82%D0%BE%D1%80%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F.md),
    где правильным решением было указана реализация системы с токенами и сессиями, было принято соответствующее
    допущение. Все эндпоинты, кроме get /health и post /team/add защищены, нужно указать Authorization Header со
-   значением 'Bearer <token>'. <token> можно получить в get /token/admin?user_id=<любой, не имеет значения>.
+   значением 'Bearer token'. token можно получить в get /token/admin?user_id=любой, не имеет значения.
 
 2. Каким образом должны автоматически назначаться ревьюеры?
    Было сделано допущение, что ревьюеры должны назначаться случайным образом, поскольку указано, что переназначение
