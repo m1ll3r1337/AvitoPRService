@@ -58,7 +58,11 @@ func main() {
 	userService := service.NewUserService(userRepo, validate)
 	userHandler := handler.NewUserHandler(userService)
 
-	server := http.NewServer(cfg, zapLog, healthHandler, teamHandler, userHandler)
+	prRepo := postgres.NewPRRepository(store)
+	prService := service.NewPullRequestsService(prRepo, validate)
+	prHandler := handler.NewPRHandler(prService)
+
+	server := http.NewServer(cfg, zapLog, healthHandler, teamHandler, userHandler, prHandler)
 
 	err = server.Run()
 	if err != nil {

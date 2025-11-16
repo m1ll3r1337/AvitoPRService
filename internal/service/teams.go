@@ -8,17 +8,16 @@ import (
 	"github.com/m1ll3r1337/AvitoPRService/internal/model"
 )
 
-type teamRepository interface {
-	CreateTeamWithMembers(context.Context, *model.Team) (*model.Team, error)
-	GetTeamWithUsers(context.Context, string) (*model.Team, error)
+type teamRepo interface {
+	CreateTeamWithMembers(ctx context.Context, team *model.Team) (*model.Team, error)
+	GetTeamWithUsers(ctx context.Context, teamName string) (*model.Team, error)
 }
-
 type TeamService struct {
-	repo     teamRepository
+	repo     teamRepo
 	validate *validator.Validate
 }
 
-func NewTeamService(repo teamRepository, validate *validator.Validate) *TeamService {
+func NewTeamService(repo teamRepo, validate *validator.Validate) *TeamService {
 	return &TeamService{repo: repo, validate: validate}
 }
 

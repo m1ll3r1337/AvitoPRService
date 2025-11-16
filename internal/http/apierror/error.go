@@ -7,8 +7,9 @@ import (
 type ErrResource string
 
 const (
-	Team ErrResource = "team"
-	User ErrResource = "user"
+	Team     ErrResource = "team"
+	User     ErrResource = "user"
+	Resource ErrResource = "resource"
 )
 
 type APIError struct {

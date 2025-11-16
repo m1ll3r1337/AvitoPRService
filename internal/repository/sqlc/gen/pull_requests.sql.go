@@ -109,6 +109,22 @@ func (q *Queries) GetPRReviewers(ctx context.Context, prID string) ([]User, erro
 	return items, nil
 }
 
+const setNeedMoreReviewers = `-- name: SetNeedMoreReviewers :exec
+UPDATE pull_requests
+SET need_more_reviewers = $2
+WHERE id = $1
+`
+
+type SetNeedMoreReviewersParams struct {
+	ID                string
+	NeedMoreReviewers bool
+}
+
+func (q *Queries) SetNeedMoreReviewers(ctx context.Context, arg SetNeedMoreReviewersParams) error {
+	_, err := q.db.Exec(ctx, setNeedMoreReviewers, arg.ID, arg.NeedMoreReviewers)
+	return err
+}
+
 const updatePRStatus = `-- name: UpdatePRStatus :one
 UPDATE pull_requests
 SET status = $2

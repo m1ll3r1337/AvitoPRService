@@ -11,7 +11,6 @@ import (
 type userRepo interface {
 	SetIsActive(ctx context.Context, userID string, isActive bool) (*model.User, error)
 }
-
 type UserService struct {
 	repo     userRepo
 	validate *validator.Validate

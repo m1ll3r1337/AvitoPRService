@@ -21,3 +21,8 @@ SELECT u.*
 FROM users u
          JOIN pull_request_reviewers prr ON u.id = prr.user_id
 WHERE prr.pr_id = $1;
+
+-- name: SetNeedMoreReviewers :exec
+UPDATE pull_requests
+SET need_more_reviewers = $2
+WHERE id = $1;

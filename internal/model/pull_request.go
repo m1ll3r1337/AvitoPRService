@@ -8,11 +8,11 @@ import (
 
 type PullRequest struct {
 	ID                string    `validate:"required,min=1,max=50,id"`
-	Name              string    `validate:"required,min=1,max=50,name"`
+	Name              string    `validate:"required,min=1,max=50"`
 	AuthorID          string    `validate:"required,min=1,max=50,id"`
 	Status            PRStatus  `validate:"required,oneof=OPEN MERGED"`
 	AssignedReviewers []string  `validate:"max=2"`
-	CreatedAt         time.Time `validate:"required"`
+	CreatedAt         time.Time `validate:"omitempty"`
 	MergedAt          time.Time `validate:"omitempty"`
 }
 
