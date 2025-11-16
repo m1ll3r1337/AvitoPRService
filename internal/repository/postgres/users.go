@@ -38,16 +38,21 @@ func (r *UserRepo) SetIsActive(ctx context.Context, userID string, isActive bool
 	}, nil
 }
 
-func (r *UserRepo) GetUser(ctx context.Context, userID string) (*model.User, error) {
-	user, err := r.store.GetUser(ctx, userID)
+func (r *UserRepo) GetUserPRs(ctx context.Context, userID string) ([]*model.PullRequest, error) {
+	dbPrs, err := r.store.GetUserPRsAsReviewer(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("get user: %w", err)
+		return nil, fmt.Errorf("store GetUserPRs: %w", err)
 	}
 
-	return &model.User{
-		ID:       user.ID,
-		Username: user.Username,
-		TeamName: user.TeamName,
-		IsActive: user.IsActive,
-	}, nil
+	mPrs := make([]*model.PullRequest, len(dbPrs))
+	for i, dbPr := range dbPrs {
+		mPrs[i] = &model.PullRequest{
+			ID:       dbPr.ID,
+			Name:     dbPr.Name,
+			AuthorID: dbPr.AuthorID,
+			Status:   model.PRStatus(dbPr.Status),
+		}
+	}
+
+	return mPrs, nil
 }

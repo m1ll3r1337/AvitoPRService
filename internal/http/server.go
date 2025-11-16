@@ -63,6 +63,7 @@ func (s *Server) setupRoutes() {
 	s.router.GET("/team/get", s.teamHandler.GetTeamWithMembers)
 
 	s.router.POST("/users/setIsActive", s.userHandler.SetUserIsActive)
+	s.router.GET("/users/getReview", s.userHandler.GetUserPRs)
 
 	s.router.POST("/pullRequest/create", s.prHandler.CreatePRWithAutoAssign)
 	s.router.POST("/pullRequest/merge", s.prHandler.MergePR)

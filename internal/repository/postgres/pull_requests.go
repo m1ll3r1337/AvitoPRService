@@ -234,6 +234,7 @@ func (r *PullRequestRepo) Reassign(ctx context.Context, prID string, oldReviewer
 			return fmt.Errorf("get PR reviewers: %w", err)
 		}
 
+		replacement = newReviewers[0]
 		pr = model.PullRequest{
 			ID:                dbPR.ID,
 			Name:              dbPR.Name,
