@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -95,4 +96,8 @@ func (s *Server) setupGinMode() {
 func (s *Server) Run() error {
 	s.logger.Info("Starting server", zap.String("address", s.config.ServerAddress))
 	return s.httpServer.ListenAndServe()
+}
+
+func (s *Server) Shutdown(ctx context.Context) error {
+	return s.httpServer.Shutdown(ctx)
 }

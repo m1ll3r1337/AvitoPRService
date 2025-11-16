@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -69,8 +72,23 @@ func main() {
 
 	server := http.NewServer(cfg, zapLog, maker, healthHandler, teamHandler, userHandler, prHandler, tokenHandler)
 
-	err = server.Run()
-	if err != nil {
-		zapLog.Fatal("Failed to start the server: " + err.Error())
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		if err := server.Run(); err != nil {
+			zapLog.Fatal("Server error " + err.Error())
+		}
+	}()
+
+	<-ctx.Done()
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		zapLog.Fatal("Server shutdown" + err.Error())
 	}
+
+	zapLog.Info("Server shutdown complete")
 }
