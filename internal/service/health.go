@@ -2,22 +2,18 @@ package service
 
 import (
 	"context"
-
-	"go.uber.org/zap"
 )
 
 type HealthRepository interface {
 	Ping(ctx context.Context) error
 }
 type HealthService struct {
-	logger *zap.Logger
-	repo   HealthRepository
+	repo HealthRepository
 }
 
-func NewHealthService(logger *zap.Logger, repo HealthRepository) *HealthService {
+func NewHealthService(repo HealthRepository) *HealthService {
 	return &HealthService{
-		logger: logger,
-		repo:   repo,
+		repo: repo,
 	}
 }
 

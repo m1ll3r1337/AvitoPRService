@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/m1ll3r1337/AvitoPRService/config"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http/handler"
 	"github.com/m1ll3r1337/AvitoPRService/internal/logger"
+	"github.com/m1ll3r1337/AvitoPRService/internal/model"
 	"github.com/m1ll3r1337/AvitoPRService/internal/repository/postgres"
 	"github.com/m1ll3r1337/AvitoPRService/internal/service"
 )
@@ -39,10 +41,20 @@ func main() {
 	}
 	store := postgres.NewSQLStore(dbpool)
 
-	healthService := service.NewHealthService(zapLog, store.DB)
+	validate := validator.New()
+	err = model.RegisterCustomValidators(validate)
+	if err != nil {
+		zapLog.Fatal("Failed to register custom validators: " + err.Error())
+	}
+
+	healthService := service.NewHealthService(store.DB)
 	healthHandler := handler.NewHealthHandler(healthService)
 
-	server := http.NewServer(cfg, zapLog, healthHandler)
+	teamRepo := postgres.NewTeamRepository(store)
+	teamService := service.NewTeamService(teamRepo, validate)
+	teamHandler := handler.NewTeamHandler(teamService)
+
+	server := http.NewServer(cfg, zapLog, healthHandler, teamHandler)
 
 	err = server.Run()
 	if err != nil {

@@ -7,6 +7,8 @@ package gen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createTeam = `-- name: CreateTeam :one
@@ -21,24 +23,33 @@ func (q *Queries) CreateTeam(ctx context.Context, name string) (string, error) {
 }
 
 const getTeamWithUsers = `-- name: GetTeamWithUsers :many
-SELECT
-   u.id, u.username, u.team_name, u.is_active
+SELECT t.name,
+       u.id, u.username, u.team_name, u.is_active
 FROM teams t
-         JOIN users u ON t.name = u.team_name
+         LEFT JOIN users u ON t.name = u.team_name
 WHERE t.name = $1
 ORDER BY u.username
 `
 
-func (q *Queries) GetTeamWithUsers(ctx context.Context, name string) ([]User, error) {
+type GetTeamWithUsersRow struct {
+	Name     string
+	ID       pgtype.Text
+	Username pgtype.Text
+	TeamName pgtype.Text
+	IsActive pgtype.Bool
+}
+
+func (q *Queries) GetTeamWithUsers(ctx context.Context, name string) ([]GetTeamWithUsersRow, error) {
 	rows, err := q.db.Query(ctx, getTeamWithUsers, name)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []User
+	var items []GetTeamWithUsersRow
 	for rows.Next() {
-		var i User
+		var i GetTeamWithUsersRow
 		if err := rows.Scan(
+			&i.Name,
 			&i.ID,
 			&i.Username,
 			&i.TeamName,

@@ -6,28 +6,30 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/m1ll3r1337/AvitoPRService/config"
 	"github.com/m1ll3r1337/AvitoPRService/internal/http/handler"
+	"github.com/m1ll3r1337/AvitoPRService/internal/http/middleware"
 	"go.uber.org/zap"
 )
 
-type Store interface {
-}
 type Server struct {
 	httpServer    *http.Server
 	config        config.Config
 	logger        *zap.Logger
 	router        *gin.Engine
 	healthHandler *handler.HealthHandler
+	teamHandler   *handler.TeamHandler
 }
 
 func NewServer(
 	config config.Config,
 	logger *zap.Logger,
 	healthHandler *handler.HealthHandler,
+	teamHandler *handler.TeamHandler,
 ) *Server {
 	server := &Server{
 		config:        config,
 		logger:        logger,
 		healthHandler: healthHandler,
+		teamHandler:   teamHandler,
 	}
 
 	server.setupRouter()
@@ -47,7 +49,12 @@ func (s *Server) setupRouter() {
 }
 
 func (s *Server) setupRoutes() {
+	s.router.Use(gin.Recovery(), middleware.ErrorHandler(s.logger))
+
 	s.router.GET("/health", s.healthHandler.Check)
+
+	s.router.POST("/team/add", s.teamHandler.CreateTeam)
+	s.router.GET("/team/get", s.teamHandler.GetTeamWithMembers)
 }
 
 func (s *Server) setupGinMode() {

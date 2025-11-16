@@ -43,9 +43,6 @@ ALTER TABLE "pull_request_reviewers"
 ALTER TABLE "pull_request_reviewers"
     ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id");
 
-ALTER TABLE "users"
-    ADD FOREIGN KEY ("team_name") REFERENCES "users" ("id");
-
 CREATE INDEX "idx_users_team_active" ON "users" ("team_name", "is_active");
 
 CREATE INDEX "idx_pr_author_status" ON "pull_requests" ("author_id", "status");

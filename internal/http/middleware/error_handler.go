@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/gin-gonic/gin"
-	"github.com/m1ll3r1337/AvitoPRService/internal/http"
+	"github.com/m1ll3r1337/AvitoPRService/internal/http/apierror"
 	"go.uber.org/zap"
 )
 
@@ -15,20 +15,20 @@ func ErrorHandler(logger *zap.Logger) gin.HandlerFunc {
 		if len(c.Errors) > 0 {
 			err := c.Errors.Last().Err
 
-			var httpErr *http.AppError
+			var httpErr *apierror.AppError
 			if errors.As(err, &httpErr) {
-				c.JSON(httpErr.Status, http.ErrorResponse{
-					Error: http.APIError{
+				c.JSON(httpErr.Status, apierror.ErrorResponse{
+					Error: apierror.APIError{
 						Code:    httpErr.Code,
 						Message: httpErr.Message,
 					},
 				})
 			} else {
-				logger.Error("Unhandled error", zap.Error(err))
-				c.JSON(500, http.ErrorResponse{
-					Error: http.APIError{
+				logger.Error("Unhandled apierror", zap.Error(err))
+				c.JSON(500, apierror.ErrorResponse{
+					Error: apierror.APIError{
 						Code:    "INTERNAL_ERROR",
-						Message: "internal server error",
+						Message: "internal server apierror",
 					},
 				})
 			}

@@ -1,7 +1,13 @@
-package http
+package apierror
 
 import (
 	"net/http"
+)
+
+type ErrResource string
+
+const (
+	Team ErrResource = "team"
 )
 
 type APIError struct {
@@ -55,11 +61,11 @@ func NewPRMergedError() *AppError {
 	}
 }
 
-func NewNotFoundError(resource string) *AppError {
+func NewNotFoundError(resource ErrResource) *AppError {
 	return &AppError{
 		Status:  http.StatusNotFound,
 		Code:    "NOT_FOUND",
-		Message: resource + " not found",
+		Message: string(resource) + " not found",
 	}
 }
 
@@ -76,5 +82,13 @@ func NewNoCandidateError() *AppError {
 		Status:  http.StatusConflict,
 		Code:    "NO_CANDIDATE",
 		Message: "no active replacement candidate in team",
+	}
+}
+
+func NewBadRequestError() *AppError {
+	return &AppError{
+		Status:  http.StatusBadRequest,
+		Code:    "BAD_REQUEST",
+		Message: "bad request",
 	}
 }

@@ -1,0 +1,51 @@
+package service
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/go-playground/validator/v10"
+	"github.com/m1ll3r1337/AvitoPRService/internal/model"
+)
+
+type teamRepository interface {
+	CreateTeamWithMembers(context.Context, *model.Team) (*model.Team, error)
+	GetTeamWithUsers(context.Context, string) (*model.Team, error)
+}
+
+type TeamService struct {
+	repo     teamRepository
+	validate *validator.Validate
+}
+
+func NewTeamService(repo teamRepository, validate *validator.Validate) *TeamService {
+	return &TeamService{repo: repo, validate: validate}
+}
+
+func (s *TeamService) CreateTeamWithMembers(ctx context.Context, team *model.Team) (*model.Team, error) {
+	err := team.Validate(s.validate)
+	if err != nil {
+		return nil, fmt.Errorf("validate team: %w", err)
+	}
+
+	repoTeam, err := s.repo.CreateTeamWithMembers(ctx, team)
+	if err != nil {
+		return nil, fmt.Errorf("create team: %w", err)
+	}
+
+	return repoTeam, nil
+}
+
+func (s *TeamService) GetTeamWithUsers(ctx context.Context, team string) (*model.Team, error) {
+	err := model.ValidateTeamName(team)
+	if err != nil {
+		return nil, fmt.Errorf("validate team name: %w", err)
+	}
+
+	repoTeam, err := s.repo.GetTeamWithUsers(ctx, team)
+	if err != nil {
+		return nil, fmt.Errorf("get team with users: %w", err)
+	}
+
+	return repoTeam, nil
+}

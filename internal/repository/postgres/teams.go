@@ -2,27 +2,27 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/m1ll3r1337/AvitoPRService/internal/model"
 	"github.com/m1ll3r1337/AvitoPRService/internal/repository/sqlc/gen"
-	"go.uber.org/zap"
 )
 
 type TeamRepo struct {
-	logger *zap.Logger
-	store  *SQLStore
+	store *SQLStore
 }
 
-func NewTeamRepository(logger *zap.Logger, store *SQLStore) *TeamRepo {
+func NewTeamRepository(store *SQLStore) *TeamRepo {
 	return &TeamRepo{
-		logger: logger,
-		store:  store,
+		store: store,
 	}
 }
 
 func (r *TeamRepo) CreateTeamWithMembers(ctx context.Context, team *model.Team) (*model.Team, error) {
-	r.logger.Info("CreateTeam", zap.String("name", team.Name))
 	createdTeam := &model.Team{
 		Name: team.Name,
 	}
@@ -30,7 +30,12 @@ func (r *TeamRepo) CreateTeamWithMembers(ctx context.Context, team *model.Team) 
 	err := r.store.execTx(ctx, func(q *gen.Queries) error {
 		_, err := q.CreateTeam(ctx, team.Name)
 		if err != nil {
-			r.logger.Error("CreateTeam", zap.Error(err))
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) {
+				if pgErr.Code == pgerrcode.UniqueViolation {
+					return model.ErrTeamExists
+				}
+			}
 			return fmt.Errorf("create team: %w", err)
 		}
 
@@ -43,42 +48,57 @@ func (r *TeamRepo) CreateTeamWithMembers(ctx context.Context, team *model.Team) 
 			}
 			_, err := q.CreateOrUpdateUser(ctx, params)
 			if err != nil {
-				r.logger.Error("CreateOrUpdateUser", zap.Error(err))
 				return fmt.Errorf("create user %s: %w", member.ID, err)
 			}
 		}
 
 		teamWithMembers, err := q.GetTeamWithUsers(ctx, team.Name)
 		if err != nil {
-			r.logger.Error("GetTeamWithUsers", zap.Error(err))
 			return fmt.Errorf("get team with users: %w", err)
 		}
 		for _, v := range teamWithMembers {
-			createdTeam.Members = append(createdTeam.Members, toModelUser(v))
+			createdTeam.Members = append(createdTeam.Members, &model.User{
+				ID:       v.ID.String,
+				Username: v.Username.String,
+				TeamName: v.TeamName.String,
+				IsActive: v.IsActive.Bool,
+			})
 		}
 
 		return nil
 	})
 
-	r.logger.Info("Team created successfully", zap.String("name", createdTeam.Name))
 	return createdTeam, err
 }
 
 func (r *TeamRepo) GetTeamWithUsers(ctx context.Context, teamName string) (*model.Team, error) {
-	r.logger.Info("GetTeamWithUsers", zap.String("name", teamName))
 	team := &model.Team{
-		Name: teamName,
+		Name:    teamName,
+		Members: make([]*model.User, 0),
 	}
 
 	dbTeam, err := r.store.GetTeamWithUsers(ctx, teamName)
 	if err != nil {
-		r.logger.Error("GetTeamWithUsers", zap.Error(err))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, model.ErrTeamNotFound
+		}
 		return nil, fmt.Errorf("get team with users: %w", err)
+	}
+	if dbTeam == nil {
+		return nil, model.ErrTeamNotFound
 	}
 
 	team.Name = teamName
 	for _, v := range dbTeam {
-		team.Members = append(team.Members, toModelUser(v))
+		if !v.ID.Valid {
+			continue
+		}
+		team.Members = append(team.Members, &model.User{
+			ID:       v.ID.String,
+			Username: v.Username.String,
+			TeamName: v.TeamName.String,
+			IsActive: v.IsActive.Bool,
+		})
 	}
 
 	return team, nil
