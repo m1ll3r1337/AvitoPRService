@@ -101,7 +101,7 @@ func (h *TeamHandler) GetTeamWithMembers(ctx *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrTeamNotFound):
-			ctx.Error(apierror.NewNotFoundError(apierror.Team))
+			ctx.Error(apierror.NewNotFoundError())
 			return
 		case errors.Is(err, model.ErrValidation):
 			ctx.Error(apierror.NewBadRequestError())

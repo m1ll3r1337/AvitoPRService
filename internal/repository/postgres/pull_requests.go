@@ -119,3 +119,41 @@ func (r *PullRequestRepo) selectRandomReviewers(candidates []gen.User, count int
 
 	return res
 }
+
+func (r *PullRequestRepo) Merge(ctx context.Context, prID string, status string) (*model.PullRequest, error) {
+	pr := model.PullRequest{}
+	err := r.store.execTx(ctx, func(q *gen.Queries) error {
+		_ = r.store.UpdatePRStatus(ctx, gen.UpdatePRStatusParams{
+			ID:     prID,
+			Status: status,
+		})
+		dbPr, err := r.store.GetPR(ctx, prID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return model.ErrPRNotFound
+			}
+			return fmt.Errorf("update PR status: %w", err)
+		}
+
+		prReviewers, err := r.store.GetPRReviewers(ctx, prID)
+		if err != nil {
+			return fmt.Errorf("get PR with reviewers: %w", err)
+		}
+
+		pr.ID = dbPr.ID
+		pr.Name = dbPr.Name
+		pr.AuthorID = dbPr.AuthorID
+		pr.Status = model.PRStatus(dbPr.Status)
+		pr.CreatedAt = dbPr.CreatedAt
+		pr.MergedAt = dbPr.MergedAt.Time
+		pr.AssignedReviewers = prReviewers
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("merge PR: %w", err)
+	}
+
+	return &pr, nil
+}

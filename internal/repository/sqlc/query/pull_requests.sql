@@ -7,19 +7,20 @@ SELECT *
 FROM pull_requests
 WHERE id = $1;
 
--- name: UpdatePRStatus :one
+-- name: UpdatePRStatus :exec
 UPDATE pull_requests
-SET status = $2
-WHERE id = $1 RETURNING *;
+SET status    = $2,
+    merged_at = NOW()
+WHERE id = $1
+  AND merged_at IS NULL RETURNING *;
 
 -- name: AssignReviewer :exec
 INSERT INTO pull_request_reviewers (pr_id, user_id)
 VALUES ($1, $2);
 
 -- name: GetPRReviewers :many
-SELECT u.*
-FROM users u
-         JOIN pull_request_reviewers prr ON u.id = prr.user_id
+SELECT prr.user_id
+FROM pull_request_reviewers prr
 WHERE prr.pr_id = $1;
 
 -- name: SetNeedMoreReviewers :exec

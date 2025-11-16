@@ -8,4 +8,5 @@ var (
 	ErrUserNotFound = errors.New("user not found")
 	ErrValidation   = errors.New("validation error")
 	ErrPRExists     = errors.New("PR already exists")
+	ErrPRNotFound   = errors.New("PR not found")
 )

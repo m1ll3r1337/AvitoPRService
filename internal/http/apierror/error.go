@@ -6,12 +6,6 @@ import (
 
 type ErrResource string
 
-const (
-	Team     ErrResource = "team"
-	User     ErrResource = "user"
-	Resource ErrResource = "resource"
-)
-
 type APIError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -63,11 +57,11 @@ func NewPRMergedError() *AppError {
 	}
 }
 
-func NewNotFoundError(resource ErrResource) *AppError {
+func NewNotFoundError() *AppError {
 	return &AppError{
 		Status:  http.StatusNotFound,
 		Code:    "NOT_FOUND",
-		Message: string(resource) + " not found",
+		Message: "resource not found",
 	}
 }
 

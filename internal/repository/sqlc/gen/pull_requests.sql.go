@@ -78,30 +78,24 @@ func (q *Queries) GetPR(ctx context.Context, id string) (PullRequest, error) {
 }
 
 const getPRReviewers = `-- name: GetPRReviewers :many
-SELECT u.id, u.username, u.team_name, u.is_active
-FROM users u
-         JOIN pull_request_reviewers prr ON u.id = prr.user_id
+SELECT prr.user_id
+FROM pull_request_reviewers prr
 WHERE prr.pr_id = $1
 `
 
-func (q *Queries) GetPRReviewers(ctx context.Context, prID string) ([]User, error) {
+func (q *Queries) GetPRReviewers(ctx context.Context, prID string) ([]string, error) {
 	rows, err := q.db.Query(ctx, getPRReviewers, prID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []User
+	var items []string
 	for rows.Next() {
-		var i User
-		if err := rows.Scan(
-			&i.ID,
-			&i.Username,
-			&i.TeamName,
-			&i.IsActive,
-		); err != nil {
+		var user_id string
+		if err := rows.Scan(&user_id); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, user_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -125,10 +119,12 @@ func (q *Queries) SetNeedMoreReviewers(ctx context.Context, arg SetNeedMoreRevie
 	return err
 }
 
-const updatePRStatus = `-- name: UpdatePRStatus :one
+const updatePRStatus = `-- name: UpdatePRStatus :exec
 UPDATE pull_requests
-SET status = $2
-WHERE id = $1 RETURNING id, name, author_id, status, need_more_reviewers, created_at, merged_at
+SET status    = $2,
+    merged_at = NOW()
+WHERE id = $1
+  AND merged_at IS NULL RETURNING id, name, author_id, status, need_more_reviewers, created_at, merged_at
 `
 
 type UpdatePRStatusParams struct {
@@ -136,17 +132,7 @@ type UpdatePRStatusParams struct {
 	Status string
 }
 
-func (q *Queries) UpdatePRStatus(ctx context.Context, arg UpdatePRStatusParams) (PullRequest, error) {
-	row := q.db.QueryRow(ctx, updatePRStatus, arg.ID, arg.Status)
-	var i PullRequest
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.AuthorID,
-		&i.Status,
-		&i.NeedMoreReviewers,
-		&i.CreatedAt,
-		&i.MergedAt,
-	)
-	return i, err
+func (q *Queries) UpdatePRStatus(ctx context.Context, arg UpdatePRStatusParams) error {
+	_, err := q.db.Exec(ctx, updatePRStatus, arg.ID, arg.Status)
+	return err
 }

@@ -65,6 +65,7 @@ func (s *Server) setupRoutes() {
 	s.router.POST("/users/setIsActive", s.userHandler.SetUserIsActive)
 
 	s.router.POST("/pullRequest/create", s.prHandler.CreatePRWithAutoAssign)
+	s.router.POST("/pullRequest/merge", s.prHandler.MergePR)
 }
 
 func (s *Server) setupGinMode() {

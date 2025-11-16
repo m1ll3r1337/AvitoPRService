@@ -50,7 +50,7 @@ func (h *UserHandler) SetUserIsActive(ctx *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrUserNotFound):
-			ctx.Error(apierror.NewNotFoundError(apierror.User))
+			ctx.Error(apierror.NewNotFoundError())
 			return
 		case errors.Is(err, model.ErrValidation):
 			ctx.Error(apierror.NewBadRequestError())
