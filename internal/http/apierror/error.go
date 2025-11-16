@@ -8,6 +8,7 @@ type ErrResource string
 
 const (
 	Team ErrResource = "team"
+	User ErrResource = "user"
 )
 
 type APIError struct {

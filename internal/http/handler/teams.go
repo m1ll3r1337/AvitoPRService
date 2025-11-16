@@ -41,7 +41,7 @@ type CreateTeamResponse struct {
 }
 
 func (h *TeamHandler) CreateTeam(ctx *gin.Context) {
-	var req *CreateTeamRequest
+	var req CreateTeamRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.Error(apierror.NewBadRequestError())
 		return
@@ -65,6 +65,9 @@ func (h *TeamHandler) CreateTeam(ctx *gin.Context) {
 		switch {
 		case errors.Is(err, model.ErrTeamExists):
 			ctx.Error(apierror.NewTeamExistsError())
+			return
+		case errors.Is(err, model.ErrValidation):
+			ctx.Error(apierror.NewBadRequestError())
 			return
 		}
 
@@ -98,7 +101,10 @@ func (h *TeamHandler) GetTeamWithMembers(ctx *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrTeamNotFound):
-			ctx.Error(apierror.NewNotFoundError("team"))
+			ctx.Error(apierror.NewNotFoundError(apierror.Team))
+			return
+		case errors.Is(err, model.ErrValidation):
+			ctx.Error(apierror.NewBadRequestError())
 			return
 		}
 		ctx.Error(err)

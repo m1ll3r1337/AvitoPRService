@@ -17,6 +17,7 @@ type Server struct {
 	router        *gin.Engine
 	healthHandler *handler.HealthHandler
 	teamHandler   *handler.TeamHandler
+	userHandler   *handler.UserHandler
 }
 
 func NewServer(
@@ -24,12 +25,14 @@ func NewServer(
 	logger *zap.Logger,
 	healthHandler *handler.HealthHandler,
 	teamHandler *handler.TeamHandler,
+	userHandler *handler.UserHandler,
 ) *Server {
 	server := &Server{
 		config:        config,
 		logger:        logger,
 		healthHandler: healthHandler,
 		teamHandler:   teamHandler,
+		userHandler:   userHandler,
 	}
 
 	server.setupRouter()
@@ -55,6 +58,8 @@ func (s *Server) setupRoutes() {
 
 	s.router.POST("/team/add", s.teamHandler.CreateTeam)
 	s.router.GET("/team/get", s.teamHandler.GetTeamWithMembers)
+
+	s.router.POST("/users/setIsActive", s.userHandler.SetUserIsActive)
 }
 
 func (s *Server) setupGinMode() {

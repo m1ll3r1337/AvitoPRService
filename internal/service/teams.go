@@ -25,7 +25,7 @@ func NewTeamService(repo teamRepository, validate *validator.Validate) *TeamServ
 func (s *TeamService) CreateTeamWithMembers(ctx context.Context, team *model.Team) (*model.Team, error) {
 	err := team.Validate(s.validate)
 	if err != nil {
-		return nil, fmt.Errorf("validate team: %w", err)
+		return nil, fmt.Errorf("validate team: %w", model.ErrValidation)
 	}
 
 	repoTeam, err := s.repo.CreateTeamWithMembers(ctx, team)
@@ -37,9 +37,9 @@ func (s *TeamService) CreateTeamWithMembers(ctx context.Context, team *model.Tea
 }
 
 func (s *TeamService) GetTeamWithUsers(ctx context.Context, team string) (*model.Team, error) {
-	err := model.ValidateTeamName(team)
+	err := model.ValidateName(team)
 	if err != nil {
-		return nil, fmt.Errorf("validate team name: %w", err)
+		return nil, fmt.Errorf("validate team name: %w", model.ErrValidation)
 	}
 
 	repoTeam, err := s.repo.GetTeamWithUsers(ctx, team)
