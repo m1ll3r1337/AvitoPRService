@@ -7,8 +7,16 @@ services:
     restart: always
     env_file: .env
     environment:
+      - ENVIRONMENT=development
       - DB_HOST=db
       - DB_PORT=5432
+      - DB_NAME=postgres
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_SSLMODE=disable
+      - SERVER_ADDRESS=:8080
+      - LOG_LEVEL=info
+      - SYMMETRIC_KEY=12345678912345678912345678912345
     ports:
       - "8080:8080"
     depends_on:
@@ -23,13 +31,13 @@ services:
     restart: always
     env_file: .env
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d postgres" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -38,6 +46,7 @@ services:
 
 volumes:
   pgdata:
+
 
 networks:
   service-net:
